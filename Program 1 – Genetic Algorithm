@@ -1,0 +1,42 @@
+Code:
+import random
+ 
+# Sample assignment costs: rows = patients, columns = doctors.
+cost = [[1, 7, 5, 9], [6, 1, 8, 4],
+        [5, 9, 1, 6], [8, 4, 7, 1]]
+doctors = ["Dr. A", "Dr. B", "Dr. C", "Dr. D"]
+ 
+def fitness(chromosome):
+    return sum(cost[i][d] for i, d in enumerate(chromosome))
+ 
+def optimize(seed=7):
+    rng = random.Random(seed)
+    population = [rng.sample(range(4), 4) for _ in range(20)]
+    for _ in range(50):
+        best = min(population, key=fitness)
+        offspring = [best.copy()]
+        while len(offspring) < len(population):
+            a, b = [min(rng.sample(population, 3), key=fitness)
+                    for _ in range(2)]
+            cut = rng.randrange(1, 4)
+            child = a[:cut] + [d for d in b if d not in a[:cut]]
+            if rng.random() < 0.2:
+                i, j = rng.sample(range(4), 2)
+                child[i], child[j] = child[j], child[i]
+            offspring.append(child)
+        population = offspring
+    return min(population, key=fitness)
+ 
+if __name__ == "__main__":
+    print("Name: Hemil Rawal")
+    print("USN: 1BF24CS122")
+    for i, doctor in enumerate(optimize(), 1):
+        print(f"P{i} assigned to {doctors[doctor]}")
+Output:
+Name: Hemil Rawal
+USN: 1BF24CS122
+P1 assigned to Dr. A
+P2 assigned to Dr. B
+P3 assigned to Dr. C
+P4 assigned to Dr. D
+ 
