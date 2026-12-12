@@ -1,0 +1,36 @@
+import random
+ 
+def objective(point):
+    # Available resources: 20 hectares and 70 irrigation units.
+    wheat, maize = point
+    excess = max(0, wheat + maize - 20) + max(0, 2 * wheat + 5 * maize - 70)
+    return excess if excess else -(300 * wheat + 440 * maize)
+ 
+def optimize(seed=7):
+    rng = random.Random(seed)
+    wolves = [[rng.uniform(0, 20) for _ in range(2)] for _ in range(30)]
+    best = min(wolves, key=objective)
+    for iteration in range(100):
+        leaders = sorted(wolves, key=objective)[:3]
+        scale = 2 * (1 - iteration / 99)
+        pack = []
+        for wolf in wolves:
+            point = []
+            for j, x in enumerate(wolf):
+                estimates = []
+                for leader in leaders:
+                    a = rng.uniform(-scale, scale)
+                    distance = abs(2 * rng.random() * leader[j] - x)
+                    estimates.append(leader[j] - a * distance)
+                point.append(max(0, min(20, sum(estimates) / 3)))
+            pack.append(point)
+        wolves = pack
+        best = min([best, *wolves], key=objective)
+    return best
+ 
+if __name__ == "__main__":
+    print("Name: Hemil Rawal")
+    print("USN: 1BF24CS122")
+    wheat, maize = optimize()
+    print(f"Wheat: {wheat:.2f} ha, maize: {maize:.2f} ha")
+    print(f"Projected profit: {300 * wheat + 440 * maize:.2f}")
