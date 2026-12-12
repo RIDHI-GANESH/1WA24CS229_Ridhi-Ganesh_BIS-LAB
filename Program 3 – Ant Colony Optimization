@@ -1,0 +1,38 @@
+import random
+ 
+def delay(plan, arrivals):
+    """Total queued vehicle-seconds over ten two-phase cycles."""
+    queues = [0.0, 0.0]
+    waiting = 0.0
+    for _ in range(10):
+        for phase, green in enumerate(plan):
+            for second in range(green + 3):  # Three seconds of all-red clearance.
+                for lane, rate in enumerate(arrivals):
+                    service = int(lane == phase and second < green)
+                    queues[lane] = max(0, queues[lane] + rate - service)
+                waiting += sum(queues)
+    return waiting
+ 
+def optimize(arrivals=(0.48, 0.24), seed=7):
+    rng = random.Random(seed)
+    plans = [(green, 60 - green) for green in range(10, 51)]
+    costs = [delay(plan, arrivals) for plan in plans]
+    pheromone = [1.0] * len(plans)
+    best = None
+    for _ in range(60):
+        weights = [trail / (1 + cost) ** 2 for trail, cost in zip(pheromone, costs)]
+        ants = rng.choices(range(len(plans)), weights, k=20)
+        leader = min(ants, key=costs.__getitem__)
+        if best is None or costs[leader] < costs[best]:
+            best = leader
+        pheromone = [0.8 * trail for trail in pheromone]
+        for choice in ants:
+            pheromone[choice] += 1 / (1 + costs[choice])
+    return plans[best], costs[best]
+ 
+if __name__ == "__main__":
+    print("Name: Hemil Rawal")
+    print("USN: 1BF24CS122")
+    plan, waiting = optimize()
+    print("North-south and east-west green times (seconds):", plan)
+    print("Total simulated delay (vehicle-seconds):", round(waiting, 1))
