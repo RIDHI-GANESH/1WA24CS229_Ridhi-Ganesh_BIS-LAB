@@ -1,0 +1,56 @@
+import operator
+import random
+OPERATORS = {"+": operator.add, "-": operator.sub, "*": operator.mul}
+HEAD = 6
+TERMINALS = "x12"
+def decode(gene):
+    children = {}
+    cursor = 1
+    for i, symbol in enumerate(gene):
+        if i == cursor:
+            break
+        if symbol in OPERATORS:
+            children[i] = (cursor, cursor + 1)
+            cursor += 2
+    def expression(i):
+        symbol = gene[i]
+        if symbol in OPERATORS:
+            left, right = children[i]
+            return (symbol, expression(left), expression(right))
+        return symbol
+    return expression(0)
+def evaluate(tree, x):
+    if isinstance(tree, tuple):
+        op, left, right = tree
+        return OPERATORS[op](evaluate(left, x), evaluate(right, x))
+    return x if tree == "x" else int(tree)
+HISTORY = [12, 14, 15, 17, 19, 20, 22, 24, 26, 27, 29, 31]
+def error(gene, history):
+    tree = decode(gene)
+    return sum((evaluate(tree, x) - actual) ** 2 for x, actual in zip(history, history[1:]))
+def evolve(seed=7, history=HISTORY):
+    if len(history) < 2:
+        raise ValueError("At least two demand observations are required.")
+    rng = random.Random(seed)
+    alphabets = ["+-*" + TERMINALS] * HEAD + [TERMINALS] * (HEAD + 1)
+    population = ["".join(rng.choice(chars) for chars in alphabets) for _ in range(100)]
+    for _ in range(150):
+        scores = {gene: error(gene, history) for gene in set(population)}
+        best = min(population, key=scores.get)
+        if scores[best] == 0:
+            return best
+        offspring = [best]
+        while len(offspring) < len(population):
+            a, b = [min(rng.sample(population, 4), key=scores.get) for _ in range(2)]
+            cut = rng.randrange(1, len(a))
+            child = a[:cut] + b[cut:]
+            offspring.append("".join(rng.choice(chars) if rng.random() < 0.08 else symbol
+                                     for symbol, chars in zip(child, alphabets)))
+        population = offspring
+    return min(population, key=lambda gene: error(gene, history))
+if __name__ == "__main__":
+    print("Name: Hemil Rawal")
+    print("USN: 1BF24CS122")
+    tree = decode(evolve())
+    print("Expression (x = previous day's demand):", tree)
+    print("Next day's inventory demand:", max(0, round(evaluate(tree, HISTORY[-1]))), "units")
