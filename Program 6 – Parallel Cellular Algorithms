@@ -1,0 +1,33 @@
+import random
+from concurrent.futures import ProcessPoolExecutor
+ 
+def next_row(rows):
+    above, current, below, seed, probability = rows
+    rng = random.Random(seed)
+    padded = [[0, *row, 0] for row in (above, current, below)]
+    result = []
+    for i, pixel in enumerate(current):
+        neighbors = sum(sum(row[i:i + 3]) for row in padded) - pixel
+        # Impulse noise occurs more frequently near bright neighbors.
+        if rng.random() < probability * (0.5 + neighbors / (16 * 255)):
+            pixel = rng.choice((0, 255))
+        result.append(pixel)
+    return result
+ 
+def simulate(grid, generations, probability=0.25, seed=7):
+    rng = random.Random(seed)
+    border = [0] * len(grid[0])
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        for _ in range(generations):
+            rows = [border, *grid, border]
+            grid = list(pool.map(next_row, ((a, b, c, rng.getrandbits(64), probability)
+                                           for a, b, c in zip(rows, rows[1:], rows[2:]))))
+    return grid
+ 
+if __name__ == "__main__":
+    print("Name: Hemil Rawal")
+    print("USN: 1BF24CS122")
+    grid = [[40 + 25 * col for col in range(8)] for _ in range(8)]
+    print("Noisy grayscale image (0 = black, 255 = white):")
+    for row in simulate(grid, 1):
+        print(*row)
