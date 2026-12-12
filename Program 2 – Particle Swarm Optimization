@@ -1,0 +1,41 @@
+import random
+ 
+# Ten seats in five rows, numbered from the driver toward the rear.
+SEATS = [(r, c) for r in range(5) for c in range(2)]
+ 
+def signal(index, sensor):
+    r, c = SEATS[index]
+    return 1 / (1 + (r - sensor[0]) ** 2 + (c - sensor[1]) ** 2)
+ 
+def optimize(readings, seed=7):
+    if len(readings) != 10:
+        raise ValueError("Supply one noise reading per seat.")
+ 
+    def score(point):
+        a, b = map(round, point)
+        if a == b:
+            return float("inf")
+        return sum((signal(a, s) + signal(b, s) - level) ** 2
+                   for s, level in zip(SEATS, readings))
+ 
+    rng = random.Random(seed)
+    positions = [[rng.uniform(0, 9) for _ in range(2)] for _ in range(30)]
+    velocities = [[0.0, 0.0] for _ in positions]
+    personal = [p.copy() for p in positions]
+    for _ in range(100):
+        leader = min(personal, key=score).copy()
+        for i, point in enumerate(positions):
+            for j, x in enumerate(point):
+                attraction = rng.random() * (personal[i][j] - x)
+                attraction += rng.random() * (leader[j] - x)
+                velocities[i][j] = 0.7 * velocities[i][j] + 1.5 * attraction
+                point[j] = max(0, min(9, x + velocities[i][j]))
+            if score(point) < score(personal[i]):
+                personal[i] = point.copy()
+    return sorted(round(x) + 1 for x in min(personal, key=score))
+ 
+if __name__ == "__main__":
+    print("Name: Hemil Rawal")
+    print("USN: 1BF24CS122")
+    readings = [signal(8, s) + signal(9, s) for s in SEATS]
+    print("Noisy students to alert (seat numbers):", optimize(readings))
